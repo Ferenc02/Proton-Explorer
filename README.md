@@ -1,5 +1,7 @@
 # Proton Explorer
 
+[Website](https://ferenc02.github.io/Proton-Explorer/) | [Download](https://github.com/Ferenc02/Proton-Explorer/releases/latest)
+
 A lightweight, native Linux desktop application for discovering, browsing and managing Steam Proton prefix locations.
 
 Proton Explorer makes it easy to locate Proton prefixes without manually navigating Steam's `compatdata` directories or looking up Steam AppIDs.
