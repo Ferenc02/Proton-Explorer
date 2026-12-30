@@ -1,0 +1,32 @@
+pkgname=proton-explorer
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="A desktop browser for Steam Proton prefixes"
+arch=("any")
+depends=("python" "pyside6" "python-vdf" "xdg-utils" "coreutils")
+options=("!strip")
+
+package() {
+    local project="$startdir/.."
+    local target="$pkgdir/usr/lib/proton-explorer"
+
+    install -d "$target"
+
+    install -Dm644 "$project/main.py" "$target/main.py"
+
+    for module in core ui; do
+        install -d "$target/$module"
+
+        for file in "$project/$module/"*.py; do
+            install -m644 "$file" "$target/$module/"
+        done
+    done
+
+    install -Dm644 "$project/assets/proton-explorer.svg" "$target/assets/proton-explorer.svg"
+
+    install -Dm755 "$startdir/proton-explorer" "$pkgdir/usr/bin/proton-explorer"
+
+    install -Dm644 "$startdir/proton-explorer.desktop" "$pkgdir/usr/share/applications/proton-explorer.desktop"
+
+    install -Dm644 "$project/assets/proton-explorer.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/proton-explorer.svg"
+}

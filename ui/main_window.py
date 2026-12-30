@@ -1,12 +1,15 @@
 
-from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QAction
+from PySide6.QtCore import Qt, QUrl, QSize
+from PySide6.QtGui import QDesktopServices, QAction, QIcon
+from core.artwork import find_artwork
+
 from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
+    QSplitter,
     QLineEdit,
     QPushButton,
     QTableWidget,
@@ -19,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.prefixes import find_prefixes
+from ui.details_panel import DetailsPanel
 
 
 class MainWindow(QMainWindow):
@@ -27,10 +31,13 @@ class MainWindow(QMainWindow):
         super().__init__()
 
         self.setWindowTitle("Proton Explorer")
-        self.resize(1000, 600)
+        self.resize(1280, 720)
 
         self.prefixes = []
         self.visible_prefixes = []
+
+        self.sort_column = 0
+        self.sort_order = Qt.SortOrder.AscendingOrder
 
         container = QWidget()
         self.setCentralWidget(container)
@@ -76,9 +83,25 @@ class MainWindow(QMainWindow):
         )
 
         self.table.setAlternatingRowColors(True)
+        self.table.setIconSize(QSize(120, 56))
+        self.table.verticalHeader().setDefaultSectionSize(68)
+        self.table.setShowGrid(False)
+
         self.table.verticalHeader().hide()
 
         header = self.table.horizontalHeader()
+
+        header.setSectionsClickable(True)
+        header.setSortIndicatorShown(True)
+        header.setSortIndicator(
+            self.sort_column,
+            self.sort_order,
+        )
+        header.sectionClicked.connect(
+            self.sort_games
+        )
+
+        self.table.setSortingEnabled(False)
         header.setSectionResizeMode(
             0, QHeaderView.ResizeMode.Stretch
         )
@@ -104,24 +127,27 @@ class MainWindow(QMainWindow):
             )
         )
 
-        layout.addWidget(self.table)
+        # Game details panel
+        self.details = DetailsPanel(self.open_folder)
 
-        # Folder buttons
-        buttons = QHBoxLayout()
+        # Resizable table and details panel
+        self.splitter = QSplitter(
+            Qt.Orientation.Horizontal
+        )
 
-        for label, key in [
-            ("Open compatdata", "compatdata"),
-            ("Open prefix", "prefix"),
-            ("Open C: drive", "drive_c"),
-        ]:
-            button = QPushButton(label)
-            button.clicked.connect(
-                lambda checked=False, k=key: self.open_selected(k)
-            )
-            buttons.addWidget(button)
+        self.splitter.addWidget(self.table)
+        self.splitter.addWidget(self.details)
 
-        buttons.addStretch()
-        layout.addLayout(buttons)
+        self.splitter.setStretchFactor(0, 3)
+        self.splitter.setStretchFactor(1, 1)
+        self.splitter.setChildrenCollapsible(False)
+        self.splitter.setSizes([850, 350])
+
+        layout.addWidget(self.splitter, 1)
+
+        self.table.itemSelectionChanged.connect(
+            self.update_details
+        )
 
         # Status bar
         self.counter = QLabel()
@@ -130,6 +156,8 @@ class MainWindow(QMainWindow):
         self.load_prefixes()
 
     def load_prefixes(self):
+        self.details.invalidate_storage_cache()
+
         try:
             self.prefixes = find_prefixes()
             self.filter_games()
@@ -138,7 +166,45 @@ class MainWindow(QMainWindow):
                 self, "Steam detection failed", str(error)
             )
 
+    def sort_games(self, column):
+        if self.sort_column == column:
+            if self.sort_order == Qt.SortOrder.AscendingOrder:
+                self.sort_order = Qt.SortOrder.DescendingOrder
+            else:
+                self.sort_order = Qt.SortOrder.AscendingOrder
+        else:
+            self.sort_column = column
+            self.sort_order = Qt.SortOrder.AscendingOrder
+
+        self.table.horizontalHeader().setSortIndicator(
+            self.sort_column,
+            self.sort_order,
+        )
+
+        self.filter_games()
+
+    def sort_key(self, prefix):
+        if self.sort_column == 0:
+            return prefix["name"].casefold()
+
+        if self.sort_column == 1:
+            return int(prefix["appid"])
+
+        if self.sort_column == 2:
+            return prefix["status"].casefold()
+
+        if self.sort_column == 3:
+            return str(prefix["library"]).casefold()
+
+        return prefix["name"].casefold()
+
     def filter_games(self):
+        selected_path = None
+        row = self.table.currentRow()
+
+        if self.table.selectedItems() and 0 <= row < len(self.visible_prefixes):
+            selected_path = self.visible_prefixes[row]["prefix"]
+
         query = self.search.text().strip().lower()
 
         self.visible_prefixes = [
@@ -147,26 +213,68 @@ class MainWindow(QMainWindow):
             or query in prefix["appid"]
         ]
 
+        self.visible_prefixes.sort(
+            key=self.sort_key,
+            reverse=(
+                self.sort_order
+                == Qt.SortOrder.DescendingOrder
+            ),
+        )
+
+        self.table.blockSignals(True)
+        self.table.clearSelection()
+        self.table.setCurrentCell(-1, -1)
         self.table.setRowCount(len(self.visible_prefixes))
 
         for row, prefix in enumerate(self.visible_prefixes):
-
             values = [
                 prefix["name"],
                 prefix["appid"],
-                "Installed" if prefix["installed"]
-                else "Unidentified",
+                prefix["status"],
                 str(prefix["library"]),
             ]
 
             for col, value in enumerate(values):
                 item = QTableWidgetItem(value)
+
+                if col == 0:
+                    artwork = find_artwork(
+                        prefix["appid"],
+                        "header",
+                        profile=prefix.get("profile"),
+                    )
+
+                    if artwork:
+                        item.setIcon(QIcon(str(artwork)))
+                    else:
+                        item.setIcon(
+                            QIcon.fromTheme("applications-games")
+                        )
+
                 self.table.setItem(row, col, item)
+
+        for row, prefix in enumerate(self.visible_prefixes):
+            if prefix["prefix"] == selected_path:
+                self.table.selectRow(row)
+                break
+
+        self.table.blockSignals(False)
+        self.update_details()
 
         self.counter.setText(
             f"Showing {len(self.visible_prefixes)} "
             f"of {len(self.prefixes)} prefixes"
         )
+
+    def update_details(self):
+        row = self.table.currentRow()
+
+        if self.table.selectedItems() and 0 <= row < len(self.visible_prefixes):
+            self.details.set_prefix(
+                self.visible_prefixes[row]
+            )
+        else:
+            self.details.clear()
 
     def open_folder(self, path):
         if not path.is_dir():
