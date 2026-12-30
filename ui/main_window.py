@@ -141,6 +141,8 @@ class MainWindow(QMainWindow):
         self.load_prefixes()
 
     def load_prefixes(self):
+        self.details.invalidate_storage_cache()
+
         try:
             self.prefixes = find_prefixes()
             self.filter_games()
@@ -173,8 +175,7 @@ class MainWindow(QMainWindow):
             values = [
                 prefix["name"],
                 prefix["appid"],
-                "Installed" if prefix["installed"]
-                else "Unidentified",
+                prefix["status"],
                 str(prefix["library"]),
             ]
 
@@ -183,7 +184,9 @@ class MainWindow(QMainWindow):
 
                 if col == 0:
                     artwork = find_artwork(
-                        prefix["appid"], "header"
+                        prefix["appid"],
+                        "header",
+                        profile=prefix.get("profile"),
                     )
 
                     if artwork:
