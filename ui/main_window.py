@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
+    QSplitter,
     QLineEdit,
     QPushButton,
     QTableWidget,
@@ -21,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.prefixes import find_prefixes
+from ui.details_panel import DetailsPanel
 
 
 class MainWindow(QMainWindow):
@@ -29,7 +31,7 @@ class MainWindow(QMainWindow):
         super().__init__()
 
         self.setWindowTitle("Proton Explorer")
-        self.resize(1000, 600)
+        self.resize(1280, 720)
 
         self.prefixes = []
         self.visible_prefixes = []
@@ -110,24 +112,27 @@ class MainWindow(QMainWindow):
             )
         )
 
-        layout.addWidget(self.table)
+        # Game details panel
+        self.details = DetailsPanel(self.open_folder)
 
-        # Folder buttons
-        buttons = QHBoxLayout()
+        # Resizable table and details panel
+        self.splitter = QSplitter(
+            Qt.Orientation.Horizontal
+        )
 
-        for label, key in [
-            ("Open compatdata", "compatdata"),
-            ("Open prefix", "prefix"),
-            ("Open C: drive", "drive_c"),
-        ]:
-            button = QPushButton(label)
-            button.clicked.connect(
-                lambda checked=False, k=key: self.open_selected(k)
-            )
-            buttons.addWidget(button)
+        self.splitter.addWidget(self.table)
+        self.splitter.addWidget(self.details)
 
-        buttons.addStretch()
-        layout.addLayout(buttons)
+        self.splitter.setStretchFactor(0, 3)
+        self.splitter.setStretchFactor(1, 1)
+        self.splitter.setChildrenCollapsible(False)
+        self.splitter.setSizes([850, 350])
+
+        layout.addWidget(self.splitter, 1)
+
+        self.table.itemSelectionChanged.connect(
+            self.update_details
+        )
 
         # Status bar
         self.counter = QLabel()
@@ -145,6 +150,12 @@ class MainWindow(QMainWindow):
             )
 
     def filter_games(self):
+        selected_path = None
+        row = self.table.currentRow()
+
+        if self.table.selectedItems() and 0 <= row < len(self.visible_prefixes):
+            selected_path = self.visible_prefixes[row]["prefix"]
+
         query = self.search.text().strip().lower()
 
         self.visible_prefixes = [
@@ -153,6 +164,9 @@ class MainWindow(QMainWindow):
             or query in prefix["appid"]
         ]
 
+        self.table.blockSignals(True)
+        self.table.clearSelection()
+        self.table.setCurrentCell(-1, -1)
         self.table.setRowCount(len(self.visible_prefixes))
 
         for row, prefix in enumerate(self.visible_prefixes):
@@ -181,10 +195,28 @@ class MainWindow(QMainWindow):
 
                 self.table.setItem(row, col, item)
 
+        for row, prefix in enumerate(self.visible_prefixes):
+            if prefix["prefix"] == selected_path:
+                self.table.selectRow(row)
+                break
+
+        self.table.blockSignals(False)
+        self.update_details()
+
         self.counter.setText(
             f"Showing {len(self.visible_prefixes)} "
             f"of {len(self.prefixes)} prefixes"
         )
+
+    def update_details(self):
+        row = self.table.currentRow()
+
+        if self.table.selectedItems() and 0 <= row < len(self.visible_prefixes):
+            self.details.set_prefix(
+                self.visible_prefixes[row]
+            )
+        else:
+            self.details.clear()
 
     def open_folder(self, path):
         if not path.is_dir():
