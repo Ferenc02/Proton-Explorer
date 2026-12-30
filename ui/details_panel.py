@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.artwork import find_artwork
+from core.proton import get_proton_info
 
 
 class DetailsPanel(QWidget):
@@ -48,11 +49,19 @@ class DetailsPanel(QWidget):
         self.appid = QLabel("-")
         self.status = QLabel("-")
         self.proton = QLabel("-")
+        self.proton.setWordWrap(True)
+        self.proton_source = QLabel("-")
+        self.recorded_tool = QLabel("-")
+        self.recorded_tool.setWordWrap(True)
+        self.prefix_version = QLabel("-")
         self.size = QLabel("-")
 
         form.addRow("AppID:", self.appid)
         form.addRow("Status:", self.status)
-        form.addRow("Proton:", self.proton)
+        form.addRow("Configured tool:", self.proton)
+        form.addRow("Recorded tool:", self.recorded_tool)
+        form.addRow("Source:", self.proton_source)
+        form.addRow("Prefix version:", self.prefix_version)
         form.addRow("Prefix size:", self.size)
 
         layout.addLayout(form)
@@ -107,7 +116,12 @@ class DetailsPanel(QWidget):
 
         self.path.setText(str(prefix["prefix"]))
 
-        self.proton.setText("Not detected")
+        info = get_proton_info(prefix)
+
+        self.proton.setText(info["tool"])
+        self.recorded_tool.setText(info["recorded_tool"])
+        self.proton_source.setText(info["source"])
+        self.prefix_version.setText(info["prefix_version"])
         self.size.setText("Not calculated")
 
         artwork = find_artwork(
@@ -149,6 +163,9 @@ class DetailsPanel(QWidget):
         self.appid.setText("-")
         self.status.setText("-")
         self.proton.setText("-")
+        self.recorded_tool.setText("-")
+        self.proton_source.setText("-")
+        self.prefix_version.setText("-")
         self.size.setText("-")
         self.path.setText("-")
 
