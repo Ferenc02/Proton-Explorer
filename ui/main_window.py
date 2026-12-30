@@ -36,6 +36,9 @@ class MainWindow(QMainWindow):
         self.prefixes = []
         self.visible_prefixes = []
 
+        self.sort_column = 0
+        self.sort_order = Qt.SortOrder.AscendingOrder
+
         container = QWidget()
         self.setCentralWidget(container)
 
@@ -87,6 +90,18 @@ class MainWindow(QMainWindow):
         self.table.verticalHeader().hide()
 
         header = self.table.horizontalHeader()
+
+        header.setSectionsClickable(True)
+        header.setSortIndicatorShown(True)
+        header.setSortIndicator(
+            self.sort_column,
+            self.sort_order,
+        )
+        header.sectionClicked.connect(
+            self.sort_games
+        )
+
+        self.table.setSortingEnabled(False)
         header.setSectionResizeMode(
             0, QHeaderView.ResizeMode.Stretch
         )
@@ -151,6 +166,38 @@ class MainWindow(QMainWindow):
                 self, "Steam detection failed", str(error)
             )
 
+    def sort_games(self, column):
+        if self.sort_column == column:
+            if self.sort_order == Qt.SortOrder.AscendingOrder:
+                self.sort_order = Qt.SortOrder.DescendingOrder
+            else:
+                self.sort_order = Qt.SortOrder.AscendingOrder
+        else:
+            self.sort_column = column
+            self.sort_order = Qt.SortOrder.AscendingOrder
+
+        self.table.horizontalHeader().setSortIndicator(
+            self.sort_column,
+            self.sort_order,
+        )
+
+        self.filter_games()
+
+    def sort_key(self, prefix):
+        if self.sort_column == 0:
+            return prefix["name"].casefold()
+
+        if self.sort_column == 1:
+            return int(prefix["appid"])
+
+        if self.sort_column == 2:
+            return prefix["status"].casefold()
+
+        if self.sort_column == 3:
+            return str(prefix["library"]).casefold()
+
+        return prefix["name"].casefold()
+
     def filter_games(self):
         selected_path = None
         row = self.table.currentRow()
@@ -165,6 +212,14 @@ class MainWindow(QMainWindow):
             if query in prefix["name"].lower()
             or query in prefix["appid"]
         ]
+
+        self.visible_prefixes.sort(
+            key=self.sort_key,
+            reverse=(
+                self.sort_order
+                == Qt.SortOrder.DescendingOrder
+            ),
+        )
 
         self.table.blockSignals(True)
         self.table.clearSelection()
