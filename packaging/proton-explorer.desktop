@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Proton Explorer
+GenericName=Proton Prefix Browser
+Comment=Browse Steam Proton prefixes
+Exec=proton-explorer
+Icon=proton-explorer
+Terminal=false
+Categories=Game;Utility;
+Keywords=Steam;Proton;Wine;Gaming;Compatdata;
+StartupNotify=true

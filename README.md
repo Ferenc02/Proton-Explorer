@@ -44,40 +44,47 @@ Proton Explorer works entirely offline using locally available Steam metadata.
 
 ## Installation
 
-### Arch Linux / CachyOS
+### Arch Linux / CachyOS / EndeavourOS
 
-Install the required system packages:
+Download the latest `.pkg.tar.zst` package from the GitHub Releases page.
+
+Install the package:
 
 ```bash
-sudo pacman -S python python-pip pyside6
+sudo pacman -U proton-explorer-0.2.0-1-any.pkg.tar.zst
 ```
+
+Pacman will resolve the required dependencies from your configured repositories.
+
+Proton Explorer can then be launched from your desktop application menu or from the terminal:
+
+```bash
+proton-explorer
+```
+
+To uninstall:
+
+```bash
+sudo pacman -R proton-explorer
+```
+
+### Build the Arch package from source
 
 Clone the repository and enter the project directory.
 
-Create a virtual environment:
-
 ```bash
-python -m venv --system-site-packages .venv
+sudo pacman -S --needed base-devel python pyside6 python-vdf
+cd packaging
+makepkg -si
 ```
 
-Activate the environment:
+### Run directly from source
 
-**Bash / Zsh**
-
-```bash
-source .venv/bin/activate
-```
-
-**Fish**
-
-```fish
-source .venv/bin/activate.fish
-```
-
-Install the remaining dependency:
+On Arch-based distributions:
 
 ```bash
-pip install vdf
+sudo pacman -S --needed python pyside6 python-vdf
+python main.py
 ```
 
 ### Other Linux distributions
@@ -88,13 +95,18 @@ Create a Python virtual environment and install the dependencies:
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+python main.py
 ```
 
 Distribution-specific Qt dependencies may also be required.
 
+Native packaging has been tested on CachyOS. Other distributions have not been verified.
+
 ## Usage
 
-Start Proton Explorer:
+Start Proton Explorer from your application menu, or run `proton-explorer` if installed as a native package.
+
+When running from source:
 
 ```bash
 python main.py
@@ -122,6 +134,10 @@ Proton-Explorer/
 │   ├── artwork.py
 │   ├── proton.py
 │   └── storage.py
+├── packaging/
+│   ├── PKGBUILD
+│   ├── proton-explorer
+│   └── proton-explorer.desktop
 └── ui/
     ├── __init__.py
     ├── main_window.py
@@ -140,13 +156,11 @@ Proton-Explorer/
 
 ## Development status
 
-Proton Explorer is currently under active development.
+Current version: **0.2.0**
 
-Planned improvements include:
+Proton Explorer is under active development.
 
-- Desktop application integration.
-- Application packaging.
-- Improved distribution support.
+Native Arch Linux packaging and desktop application integration are available.
 
 ## Disclaimer
 

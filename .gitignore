@@ -1,8 +1,21 @@
+# Python
 .venv/
 __pycache__/
 *.pyc
+*.egg-info/
+
+# Editors
 .idea/
 .vscode/
+*.bak
+
+# Build artifacts
 build/
 dist/
-*.egg-info/
+
+# Arch packaging
+*.pkg.tar.zst
+/packaging/pkg/
+/packaging/src/
+
+*.pkg.tar.zst.sha256
