@@ -1,6 +1,8 @@
 
-from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QAction
+from PySide6.QtCore import Qt, QUrl, QSize
+from PySide6.QtGui import QDesktopServices, QAction, QIcon
+from core.artwork import find_artwork
+
 from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -76,6 +78,10 @@ class MainWindow(QMainWindow):
         )
 
         self.table.setAlternatingRowColors(True)
+        self.table.setIconSize(QSize(120, 56))
+        self.table.verticalHeader().setDefaultSectionSize(68)
+        self.table.setShowGrid(False)
+
         self.table.verticalHeader().hide()
 
         header = self.table.horizontalHeader()
@@ -150,7 +156,6 @@ class MainWindow(QMainWindow):
         self.table.setRowCount(len(self.visible_prefixes))
 
         for row, prefix in enumerate(self.visible_prefixes):
-
             values = [
                 prefix["name"],
                 prefix["appid"],
@@ -161,6 +166,19 @@ class MainWindow(QMainWindow):
 
             for col, value in enumerate(values):
                 item = QTableWidgetItem(value)
+
+                if col == 0:
+                    artwork = find_artwork(
+                        prefix["appid"], "header"
+                    )
+
+                    if artwork:
+                        item.setIcon(QIcon(str(artwork)))
+                    else:
+                        item.setIcon(
+                            QIcon.fromTheme("applications-games")
+                        )
+
                 self.table.setItem(row, col, item)
 
         self.counter.setText(
